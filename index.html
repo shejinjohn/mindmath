@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MindMath — Stress Relief Math Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg1: #0f0c29;
+    --bg2: #302b63;
+    --bg3: #24243e;
+    --accent: #6c63ff;
+    --accent-light: #8b83ff;
+    --green: #43e97b;
+    --red: #ff6b6b;
+    --card: rgba(255,255,255,0.06);
+    --card-border: rgba(255,255,255,0.1);
+    --text: #e8e6ff;
+    --text-dim: #9896b8;
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Floating particles */
+  .particles {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(108,99,255,0.15);
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-top: 30px;
+    margin-bottom: 10px;
+  }
+  .header h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent-light), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    margin-top: 4px;
+  }
+
+  /* Breathing guide */
+  .breathe {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(108,99,255,0.3), transparent);
+    margin: 10px auto;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(0.8); opacity: 0.5; }
+    50%      { transform: scale(1.2); opacity: 1; }
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 12px;
+    margin: 10px 0 20px;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 10px 18px;
+    text-align: center;
+    min-width: 80px;
+    backdrop-filter: blur(10px);
+  }
+  .stat-box .label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-box .value { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+  .stat-box .value.green { color: var(--green); }
+  .stat-box .value.red   { color: var(--red); }
+  .stat-box .value.purple { color: var(--accent-light); }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 30px 24px;
+    width: 100%;
+    backdrop-filter: blur(12px);
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  /* Start screen */
+  .start-screen { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .start-screen h2 { font-size: 1.3rem; color: var(--text-dim); }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  .mode-btn {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    padding: 14px 10px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .mode-btn .icon { font-size: 1.5rem; }
+  .mode-btn:hover, .mode-btn.selected {
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.15);
+    transform: translateY(-2px);
+  }
+  .mode-btn.selected { box-shadow: 0 0 20px rgba(108,99,255,0.3); }
+
+  .difficulty-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .diff-btn {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid var(--card-border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .diff-btn:hover, .diff-btn.selected {
+    border-color: var(--green);
+    background: rgba(67,233,123,0.12);
+  }
+
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent), #4f46e5);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 40px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(108,99,255,0.4); }
+
+  /* Game screen */
+  .game-screen { display: none; flex-direction: column; align-items: center; gap: 16px; }
+
+  .question-area {
+    padding: 20px;
+  }
+  .question {
+    font-size: 2.6rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .question .op { color: var(--accent-light); }
+  .equals { color: var(--text-dim); }
+
+  .answer-input {
+    background: rgba(255,255,255,0.07);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    padding: 14px 20px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    width: 180px;
+    font-family: 'Nunito', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-top: 8px;
+  }
+  .answer-input:focus { border-color: var(--accent); }
+  .answer-input.correct   { border-color: var(--green); animation: pulse-green 0.4s; }
+  .answer-input.wrong     { border-color: var(--red);   animation: shake 0.4s; }
+
+  @keyframes pulse-green {
+    0% { box-shadow: 0 0 0 0 rgba(67,233,123,0.5); }
+    100% { box-shadow: 0 0 0 15px rgba(67,233,123,0); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  .feedback {
+    font-size: 1rem;
+    font-weight: 600;
+    min-height: 24px;
+    margin-top: 8px;
+  }
+  .feedback.correct { color: var(--green); }
+  .feedback.wrong   { color: var(--red); }
+
+  .streak-bar-container {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border-radius: 10px;
+    height: 8px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .streak-bar {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  .streak-text {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Timer */
+  .timer-ring {
+    position: relative;
+    width: 56px; height: 56px;
+  }
+  .timer-ring svg {
+    transform: rotate(-90deg);
+    width: 56px; height: 56px;
+  }
+  .timer-ring circle {
+    fill: none;
+    stroke-width: 5;
+  }
+  .timer-ring .bg { stroke: rgba(255,255,255,0.08); }
+  .timer-ring .progress {
+    stroke: var(--accent-light);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s;
+  }
+  .timer-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  /* Result screen */
+  .result-screen { display: none; flex-direction: column; align-items: center; gap: 14px; }
+  .result-screen h2 { font-size: 1.6rem; }
+  .result-emoji { font-size: 3.5rem; }
+  .result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  .result-stat {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .result-stat .label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; }
+  .result-stat .value { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+
+  .btn-row { display: flex; gap: 10px; width: 100%; }
+  .btn-row button { flex: 1; }
+
+  .secondary-btn {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 12px 20px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .secondary-btn:hover { background: rgba(255,255,255,0.12); }
+
+  /* Timer mode toggle */
+  .timer-toggle {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .toggle-switch {
+    width: 44px; height: 24px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle-switch.on::after { transform: translateX(20px); }
+
+  .timer-options {
+    display: none;
+    gap: 6px;
+  }
+  .timer-options.show { display: flex; }
+  .timer-opt {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .timer-opt.selected { border-color: var(--accent); background: rgba(108,99,255,0.15); }
+
+  /* Footer */
+  .footer {
+    margin-top: auto;
+    padding: 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+  }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .question { font-size: 2rem; }
+    .answer-input { width: 140px; font-size: 1.3rem; }
+    .mode-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="container">
+  <div class="header">
+    <h1>MindMath</h1>
+    <p>Relax. Focus. Calculate.</p>
+    <div class="breathe"></div>
+  </div>
+
+  <!-- Stats bar (always visible during game) -->
+  <div class="stats" id="statsBar" style="display:none;">
+    <div class="stat-box">
+      <div class="label">Score</div>
+      <div class="value purple" id="scoreVal">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Correct</div>
+      <div class="value green" id="correctVal">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Wrong</div>
+      <div class="value red" id="wrongVal">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Streak</div>
+      <div class="value purple" id="streakVal">0</div>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div class="card start-screen" id="startScreen">
+    <h2>Choose Mode</h2>
+    <div class="mode-grid">
+      <button class="mode-btn selected" data-mode="add">
+        <span class="icon">➕</span>Addition
+      </button>
+      <button class="mode-btn" data-mode="sub">
+        <span class="icon">➖</span>Subtract
+      </button>
+      <button class="mode-btn" data-mode="mul">
+        <span class="icon">✖️</span>Multiply
+      </button>
+      <button class="mode-btn" data-mode="div">
+        <span class="icon">➗</span>Divide
+      </button>
+      <button class="mode-btn" data-mode="mix" style="grid-column: span 2;">
+        <span class="icon">🔀</span>Mixed
+      </button>
+    </div>
+
+    <h2 style="margin-top:8px;">Difficulty</h2>
+    <div class="difficulty-row">
+      <button class="diff-btn selected" data-diff="easy">Easy</button>
+      <button class="diff-btn" data-diff="medium">Medium</button>
+      <button class="diff-btn" data-diff="hard">Hard</button>
+    </div>
+
+    <div class="timer-toggle" style="margin-top:8px; justify-content:center;">
+      <div class="toggle-switch" id="timerToggle"></div>
+      <span>Timed Mode</span>
+      <div class="timer-options" id="timerOptions">
+        <button class="timer-opt selected" data-secs="30">30s</button>
+        <button class="timer-opt" data-secs="60">60s</button>
+        <button class="timer-opt" data-secs="120">2m</button>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBtn">Start Game ✨</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="card game-screen" id="gameScreen">
+    <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:4px;">
+      <div class="timer-ring" id="timerRing" style="display:none;">
+        <svg viewBox="0 0 56 56">
+          <circle class="bg" cx="28" cy="28" r="24"></circle>
+          <circle class="progress" id="timerProgress" cx="28" cy="28" r="24"
+            stroke-dasharray="150.8" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="timer-text" id="timerText">60</div>
+      </div>
+      <div style="flex:1;"></div>
+      <button class="secondary-btn" id="quitBtn" style="padding:8px 16px; font-size:0.8rem;">Quit</button>
+    </div>
+
+    <div class="question-area">
+      <div class="question" id="question">7 <span class="op">+</span> 3 <span class="equals">=</span> ?</div>
+      <input type="number" class="answer-input" id="answerInput" placeholder="?" inputmode="numeric" pattern="[0-9]*">
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="streak-bar-container">
+      <div class="streak-bar" id="streakBar"></div>
+    </div>
+    <div class="streak-text" id="streakText">Answer correctly to build your streak!</div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="card result-screen" id="resultScreen">
+    <div class="result-emoji" id="resultEmoji">🎉</div>
+    <h2 id="resultTitle">Great Job!</h2>
+    <div class="result-stats">
+      <div class="result-stat">
+        <div class="label">Score</div>
+        <div class="value" id="rScore">0</div>
+      </div>
+      <div class="result-stat">
+        <div class="label">Accuracy</div>
+        <div class="value" id="rAccuracy">0%</div>
+      </div>
+      <div class="result-stat">
+        <div class="label">Best Streak</div>
+        <div class="value" id="rStreak">0</div>
+      </div>
+      <div class="result-stat">
+        <div class="label">Total</div>
+        <div class="value" id="rTotal">0</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="secondary-btn" id="homeBtn">Home</button>
+      <button class="start-btn" id="retryBtn">Play Again 🔄</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    MindMath — A free stress-relief math game 💜
+  </div>
+</div>
+
+<script>
+// ===== PARTICLES =====
+const pContainer = document.getElementById('particles');
+for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = 4 + Math.random() * 12;
+  p.style.width = size + 'px';
+  p.style.height = size + 'px';
+  p.style.left = Math.random() * 100 + '%';
+  p.style.animationDuration = (8 + Math.random() * 14) + 's';
+  p.style.animationDelay = (Math.random() * 10) + 's';
+  pContainer.appendChild(p);
+}
+
+// ===== STATE =====
+const state = {
+  mode: 'add',
+  difficulty: 'easy',
+  timed: false,
+  duration: 60,
+  score: 0,
+  correct: 0,
+  wrong: 0,
+  streak: 0,
+  bestStreak: 0,
+  total: 0,
+  currentAnswer: 0,
+  timerInterval: null,
+  timeLeft: 60,
+  sessionBestStreak: 0,
+};
+
+// ===== DIFFICULTY RANGES =====
+const ranges = {
+  easy:   { add: [1,20],   sub: [1,20],   mul: [1,10],   div: [1,10]   },
+  medium: { add: [10,99],  sub: [10,99],  mul: [2,15],   div: [2,15]   },
+  hard:   { add: [50,999], sub: [50,999], mul: [5,25],   div: [3,25]   },
+};
+
+// ===== DOM =====
+const startScreen = document.getElementById('startScreen');
+const gameScreen  = document.getElementById('gameScreen');
+const resultScreen= document.getElementById('resultScreen');
+const statsBar    = document.getElementById('statsBar');
+const questionEl  = document.getElementById('question');
+const inputEl     = document.getElementById('answerInput');
+const feedbackEl  = document.getElementById('feedback');
+const streakBar   = document.getElementById('streakBar');
+const streakText  = document.getElementById('streakText');
+const timerRing   = document.getElementById('timerRing');
+const timerProgress = document.getElementById('timerProgress');
+const timerText   = document.getElementById('timerText');
+const timerToggle = document.getElementById('timerToggle');
+const timerOptions= document.getElementById('timerOptions');
+
+// ===== MODE SELECT =====
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.mode = btn.dataset.mode;
+  });
+});
+
+// ===== DIFFICULTY SELECT =====
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.difficulty = btn.dataset.diff;
+  });
+});
+
+// ===== TIMER TOGGLE =====
+timerToggle.addEventListener('click', () => {
+  state.timed = !state.timed;
+  timerToggle.classList.toggle('on', state.timed);
+  timerOptions.classList.toggle('show', state.timed);
+});
+
+document.querySelectorAll('.timer-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.timer-opt').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.duration = parseInt(btn.dataset.secs);
+  });
+});
+
+// ===== GENERATE QUESTION =====
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function generateQuestion() {
+  const modes = state.mode === 'mix' ? ['add','sub','mul','div'] : [state.mode];
+  const mode = modes[randInt(0, modes.length - 1)];
+  const r = ranges[state.difficulty][mode];
+  const [lo, hi] = r;
+  let a, b, answer, symbol;
+
+  switch(mode) {
+    case 'add':
+      a = randInt(lo, hi); b = randInt(lo, hi);
+      answer = a + b; symbol = '+'; break;
+    case 'sub':
+      a = randInt(lo, hi); b = randInt(lo, a);
+      answer = a - b; symbol = '−'; break;
+    case 'mul':
+      a = randInt(lo, hi); b = randInt(lo, hi);
+      answer = a * b; symbol = '×'; break;
+    case 'div':
+      b = randInt(lo, hi);
+      answer = randInt(lo, hi);
+      a = b * answer;
+      symbol = '÷'; break;
+  }
+
+  state.currentAnswer = answer;
+  questionEl.innerHTML = `${a} <span class="op">${symbol}</span> ${b} <span class="equals">=</span> ?`;
+  inputEl.value = '';
+  inputEl.className = 'answer-input';
+  feedbackEl.textContent = '';
+  feedbackEl.className = 'feedback';
+}
+
+// ===== CHECK ANSWER =====
+function checkAnswer() {
+  const val = parseInt(inputEl.value);
+  if (isNaN(val)) return;
+
+  state.total++;
+  if (val === state.currentAnswer) {
+    state.correct++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    if (state.streak > state.sessionBestStreak) state.sessionBestStreak = state.streak;
+
+    // Score: base 10 + streak bonus
+    const bonus = Math.min(state.streak, 10);
+    state.score += 10 + bonus * 2;
+
+    inputEl.classList.add('correct');
+    feedbackEl.textContent = getRandomEncouragement();
+    feedbackEl.className = 'feedback correct';
+  } else {
+    state.wrong++;
+    state.streak = 0;
+    inputEl.classList.add('wrong');
+    feedbackEl.textContent = `Answer: ${state.currentAnswer}`;
+    feedbackEl.className = 'feedback wrong';
+  }
+
+  updateStats();
+  updateStreakBar();
+
+  setTimeout(() => {
+    inputEl.classList.remove('correct', 'wrong');
+    generateQuestion();
+    setTimeout(() => inputEl.focus(), 50);
+  }, 600);
+}
+
+function getRandomEncouragement() {
+  const msgs = ['Nice! ✨','Great! 🌟','Perfect! 💜','Awesome! 🎉','Correct! ✅','Brilliant! 🧠','Amazing! 🚀','Well done! 💪'];
+  return msgs[randInt(0, msgs.length - 1)];
+}
+
+// ===== UPDATE STATS =====
+function updateStats() {
+  document.getElementById('scoreVal').textContent = state.score;
+  document.getElementById('correctVal').textContent = state.correct;
+  document.getElementById('wrongVal').textContent = state.wrong;
+  document.getElementById('streakVal').textContent = state.streak;
+}
+
+function updateStreakBar() {
+  const pct = Math.min(state.streak * 10, 100);
+  streakBar.style.width = pct + '%';
+  if (state.streak >= 10) streakText.textContent = '🔥 On Fire! 10+ Streak!';
+  else if (state.streak >= 5) streakText.textContent = `🔥 ${state.streak} streak! Keep going!`;
+  else if (state.streak >= 3) streakText.textContent = `✨ ${state.streak} streak! Nice!`;
+  else streakText.textContent = 'Answer correctly to build your streak!';
+}
+
+// ===== TIMER =====
+function startTimer() {
+  state.timeLeft = state.duration;
+  timerRing.style.display = 'block';
+  updateTimerDisplay();
+
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      endGame();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  timerText.textContent = state.timeLeft;
+  const pct = state.timeLeft / state.duration;
+  const circumference = 150.8;
+  timerProgress.style.strokeDashoffset = circumference * (1 - pct);
+  timerProgress.style.stroke = pct > 0.3 ? 'var(--accent-light)' : 'var(--red)';
+}
+
+// ===== SCREEN MANAGEMENT =====
+function showScreen(screen) {
+  startScreen.style.display = 'none';
+  gameScreen.style.display = 'none';
+  resultScreen.style.display = 'none';
+  screen.style.display = 'flex';
+}
+
+function startGame() {
+  state.score = 0; state.correct = 0; state.wrong = 0;
+  state.streak = 0; state.bestStreak = 0; state.total = 0; state.sessionBestStreak = 0;
+
+  showScreen(gameScreen);
+  statsBar.style.display = 'flex';
+  updateStats();
+  updateStreakBar();
+  generateQuestion();
+
+  if (state.timed) {
+    startTimer();
+  } else {
+    timerRing.style.display = 'none';
+  }
+
+  setTimeout(() => inputEl.focus(), 100);
+}
+
+function endGame() {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+
+  const accuracy = state.total > 0 ? Math.round(state.correct / state.total * 100) : 0;
+
+  // Emoji & title based on performance
+  let emoji, title;
+  if (accuracy >= 90) { emoji = '🏆'; title = 'Outstanding!'; }
+  else if (accuracy >= 70) { emoji = '🎉'; title = 'Great Job!'; }
+  else if (accuracy >= 50) { emoji = '👍'; title = 'Good Effort!'; }
+  else { emoji = '💪'; title = 'Keep Practicing!'; }
+
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('rScore').textContent = state.score;
+  document.getElementById('rAccuracy').textContent = accuracy + '%';
+  document.getElementById('rStreak').textContent = state.bestStreak;
+  document.getElementById('rTotal').textContent = state.total;
+
+  showScreen(resultScreen);
+  statsBar.style.display = 'none';
+}
+
+// ===== EVENT LISTENERS =====
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('quitBtn').addEventListener('click', () => {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  endGame();
+});
+document.getElementById('retryBtn').addEventListener('click', startGame);
+document.getElementById('homeBtn').addEventListener('click', () => {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  showScreen(startScreen);
+  statsBar.style.display = 'none';
+});
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') checkAnswer();
+});
+
+// Prevent scroll on mobile when typing
+inputEl.addEventListener('focus', () => {
+  document.body.style.overflow = 'hidden';
+});
+inputEl.addEventListener('blur', () => {
+  document.body.style.overflow = '';
+});
+</script>
+</body>
+</html>
